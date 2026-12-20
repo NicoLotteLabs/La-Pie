@@ -1,34 +1,48 @@
-# La Pie 🪶
+# La Pie 🪶 · 0.2
 
-**Trois pistes par ronde pour les curieux qui bricolent avec la voix, Ollama et Godot.**
+Une veille GitHub locale pour qui aime fouiller les petits projets open source. La Pie propose jusqu’à trois découvertes par ronde par défaut, sans clé API ni installation des projets trouvés.
 
-La Pie fouille les dépôts publics de GitHub et produit un rapport Markdown en français. Elle garde les descriptions originales et propose un premier essai par thème. L'historique reste sur votre machine.
+## Lancer le tableau de bord
 
-## Première ronde
+Avec Python 3.10+ et Tkinter, dans le dossier du dépôt, lancez
 
-Avec Python 3.10 ou plus récent, depuis le dossier du projet, lancez
+```sh
+python tableau.py
+```
+
+Cochez les thèmes, choisissez les priorités et les seuils puis cliquez sur **Enregistrer**. Les deux boutons de recherche enregistrent aussi vos réglages. **Lire** ouvre la dernière sélection avec des liens vers GitHub. **Rapports** ouvre le dossier des rondes.
+
+| Réglage | Valeur initiale | Effet |
+| --- | --- | --- |
+| Étoiles | 5 à 999 | Bornes incluses pour la recherche normale |
+| Activité | 180 jours | Dernier envoi de code selon GitHub |
+| Nombre | 3 | De 1 à 6 résultats, au plus un par thème |
+| Tri | Étoiles | Alternative par mise à jour récente |
+| Premier thème à 0–49 étoiles | Activé | Remplace les seuils pour la première requête seulement |
+| Spéciale < 50 | Sur demande | Toutes les requêtes de cette ronde visent 0 à 49 étoiles |
+
+Les onze thèmes couvrent agents IA, synthèse et clonage vocal, vision et automatisation Windows, Android et communications, mémoire et apprentissage local, restauration photo et vidéo, sécurité et chiffrement, OVNI, reconnaissance vocale, Ollama et Godot. OVNI explore notamment le code créatif et l’art génératif. Certains thèmes alternent plusieurs mots-clés GitHub entre les rondes.
+
+Les priorités faible, normale et haute ont un poids de 1, 2 et 3. La Pie interroge d’abord les thèmes dont le rapport entre le nombre de recherches passées plus une et le poids est le plus faible. Les thèmes décochés sont ignorés. Une recherche infructueuse compte dans la rotation.
+
+## Ligne de commande et programmation
 
 ```sh
 python la_pie.py
-```
-
-Ouvrez le nouveau fichier Markdown dans `rapports/`. Pour changer la destination, utilisez `python la_pie.py --sortie mon-dossier`. Chaque dossier conserve son propre historique dans `vus.json`. Pour une veille hebdomadaire, programmez cette commande avec un chemin de sortie absolu dans le planificateur de votre système.
-
-## Comment ça marche
-
-- Trois recherches publiques via l'API GitHub, sans compte ni dépendance Python externe.
-- Thèmes configurables dans `THEMES` de `la_pie.py`. Par défaut, reconnaissance vocale en Python, Ollama en Python et extensions Godot.
-- Entre 5 et 999 étoiles, activité dans les 180 derniers jours, licence MIT identifiée par GitHub. Les forks et les archives sont exclus.
-- Pour chaque thème, premier inédit parmi les 40 premiers résultats triés par étoiles. La sélection peut donc contenir moins de trois liens.
-- Aucune installation ni exécution des projets découverts. Vérifiez le code, les licences des modèles et les dépendances avant intégration.
-
-Les quotas GitHub et la connexion peuvent interrompre une ronde. Dans ce cas, relancez-la plus tard. Les pistes de test sont génériques et ne constituent pas une validation technique.
-
-## Tests hors ligne
-
-```sh
+python la_pie.py --pepites
+python la_pie.py --sortie mon-dossier
 python -m unittest -v
 ```
+
+Le tableau utilise le dossier `rapports` situé à côté de son script. En ligne de commande le dossier par défaut est relatif au répertoire courant. Pour une veille hebdomadaire, programmez le script avec votre planificateur et indiquez le chemin absolu de ce même dossier avec `--sortie`. Aucune tâche système ne s’installe lors du téléchargement.
+
+## Fonctionnement et limites
+
+- Recherche publique sur GitHub, au plus huit requêtes par ronde et quarante résultats examinés par requête. Si le quota est atteint, réessayez plus tard.
+- La licence MIT déclarée par GitHub est obligatoire. Forks, dépôts archivés et doublons sont exclus. Une ronde peut rapporter moins de liens que demandé.
+- Les descriptions et les thèmes viennent des auteurs des dépôts. Les pistes de test sont génériques. Vérifiez le contenu, les licences des modèles et les dépendances avant toute intégration.
+- Les rapports Markdown, les préférences (`reglages.json`), la rotation (`rotation.json`) et les projets déjà proposés (`vus.json`) restent locaux. L’historique de la version 0.1 est conservé. Un verrou empêche deux rondes simultanées dans un même dossier.
+- Pour réinitialiser les paramètres, cliquez sur **Rétablir les valeurs par défaut**, puis **Enregistrer**. L’historique est conservé.
 
 ## Licence
 
