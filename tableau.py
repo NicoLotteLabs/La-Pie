@@ -13,7 +13,7 @@ import la_pie as pie
 
 BG, CARD, TEXT, MUTED, MINT = "#0b1522", "#15263a", "#f0f5ff", "#b2c5da", "#81ebca"
 PRIO = ("Faible", "Normale", "Haute")
-SORT = ("Étoiles", "Mise à jour")
+SORT = ("Étoiles", "Mise à jour", "Sens local")
 
 
 def open_path(path):
@@ -38,7 +38,7 @@ class Dashboard:
     def __init__(self, app, folder):
         self.app, self.folder = app, folder
         folder.mkdir(parents=True, exist_ok=True)
-        app.title("La Pie   /   Veille GitHub   ·   0.2")
+        app.title("La Pie   /   Veille GitHub   ·   0.3")
         app.configure(bg=BG, padx=20, pady=14)
         app.option_add("*Font", "{Segoe UI} 10")
         label(app, "N I C O L O T T E   L A B S     /     V E I L L E    G I T H U B", 9, MINT, True).pack(anchor="w")
@@ -72,8 +72,11 @@ class Dashboard:
         self.sort.grid(row=5, column=1)
         self.tiny = tk.BooleanVar()
         check(right, "Premier thème à 0–49 étoiles", self.tiny).grid(row=6, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        label(right, "Ce créneau ignore les seuils habituels.\nLes thèmes tournent selon leur priorité.", 9, MUTED).grid(row=7, column=0, columnspan=2, sticky="w")
+        label(right, "Sens local ignore les seuils et ce créneau.\nLa spéciale reste limitée à 49 étoiles.", 9, MUTED).grid(row=7, column=0, columnspan=2, sticky="w")
         ttk.Button(right, text="Rétablir les valeurs par défaut", command=lambda: self.fill(pie.DEFAULT)).grid(row=8, column=0, columnspan=2, sticky="ew", pady=(14, 0))
+        label(app, "Besoin à privilégier en mode Sens local   ·   vide = objectif propre à chaque thème", 10, MINT).pack(anchor="w", pady=(8, 3))
+        self.need = tk.StringVar()
+        ttk.Entry(app, textvariable=self.need).pack(fill="x", ipady=3)
         self.info = label(app, "Les réglages enregistrés valent aussi pour les rondes programmées.", 10, MUTED)
         self.info.pack(anchor="w", pady=10)
         actions = tk.Frame(app, bg=BG)
@@ -125,7 +128,8 @@ class Dashboard:
             n = conf["priorites"][t]
             enabled.set(n > 0)
             combo.current((n or 2) - 1)
-        self.sort.current(int(conf["tri"] == "updated"))
+        self.sort.current(("stars", "updated", "sens").index(conf["tri"]))
+        self.need.set(conf.get("besoin", ""))
         self.tiny.set(conf["pepite"])
 
     def store(self):
@@ -134,7 +138,7 @@ class Dashboard:
                 raise ValueError("Utilise des nombres entiers positifs ou nuls.")
             conf = {k: int(v.get()) for k, v in self.fields.items()}
             conf.update(priorites={t: c.current()+1 if e.get() else 0 for t, (e, c) in self.topics.items()},
-                        tri=("stars", "updated")[self.sort.current()], pepite=self.tiny.get())
+                        besoin=self.need.get().strip(), tri=("stars", "updated", "sens")[self.sort.current()], pepite=self.tiny.get())
             pie.save(self.folder / "reglages.json", json.dumps(pie.validate(conf), ensure_ascii=False, indent=2))
         except (ValueError, OSError) as exc:
             self.info.configure(text=str(exc)[:85], fg="#ffb5a2")

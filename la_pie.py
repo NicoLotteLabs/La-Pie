@@ -1,5 +1,6 @@
 """La Pie · veille locale des petits projets GitHub sous licence MIT."""
 import argparse
+import sens
 import datetime as dt
 import json
 import re
@@ -48,8 +49,10 @@ def validate(conf):
             raise ValueError(f"{k} doit être compris entre {low} et {high}.")
     if conf["min"] > conf["max"]:
         raise ValueError("Le minimum dépasse le maximum.")
-    if conf.get("tri") not in ("stars", "updated") or type(conf.get("pepite")) is not bool:
+    if conf.get("tri") not in ("stars", "updated", "sens") or type(conf.get("pepite")) is not bool:
         raise ValueError("Tri ou option pépite incorrecte.")
+    if not isinstance(conf.get("besoin", ""), str) or len(conf.get("besoin", "")) > 300:
+        raise ValueError("Le besoin doit tenir en 300 caractères.")
     weights = conf.get("priorites")
     if not isinstance(weights, dict) or set(weights) != set(THEMES) or any(
             type(n) is not int or not 0 <= n <= 3 for n in weights.values()):
@@ -84,8 +87,12 @@ def candidates(items, seen):
 
 
 def search(query, since, low, high, sort):
-    params = urlencode(dict(q=f"topic:{query} license:mit stars:{low}..{high} fork:false archived:false pushed:>={since}",
-                            sort=sort, order="desc", per_page=40))
+    source = query if "in:readme" in query else "topic:" + query
+    bounds = "" if high is None else f"stars:{low}..{high}"
+    args = dict(q=f"{source} license:mit {bounds} fork:false archived:false pushed:>={since}", per_page=40)
+    if sort != "match":
+        args.update(sort=sort, order="desc")
+    params = urlencode(args)
     req = Request("https://api.github.com/search/repositories?" + params,
                   headers={"User-Agent": "La-Pie-NicoLotteLabs", "Accept": "application/vnd.github+json"})
     with urlopen(req, timeout=25) as response:
@@ -134,15 +141,37 @@ def collect(folder, today, fetch, small):
     title = "Spéciale moins de 50 étoiles" if small else "Sélection"
     lines = [f"# La Pie · {today} · {title}", "", "Licence MIT déclarée sur GitHub. Code non exécuté.", ""]
     count = 0
+    semantic = conf["tri"] == "sens"
+    budget = 8
     for attempt, theme in enumerate(order(conf, counts)[:8]):
         query, idea = THEMES[theme]
         variants = [query, *VARIANTS.get(theme, [])]
         query = variants[counts.get(theme, 0) % len(variants)]
-        tiny = small or (conf["pepite"] and attempt == 0)
-        low, high = (0, 49) if tiny else (conf["min"], conf["max"])
-        items = fetch(query, since, low, high, conf["tri"])
+        if not budget:
+            break
+        budget -= 1
+        tiny = small or (conf["pepite"] and attempt == 0 and not semantic)
+        note = ""
+        if semantic:
+            keywords, goal = sens.GOALS[theme]
+            goal = conf.get("besoin", "").strip() or goal
+            items = list(fetch(query, since, 0, 49 if tiny else None, "updated"))
+            if budget > conf["nombre"] - count - 1:
+                budget -= 1
+                items.extend(fetch(keywords + " in:readme", since, 0, 4, "match"))
+            pool = {i["full_name"].casefold(): i for i in candidates(items, seen)
+                    if not tiny or i["stargazers_count"] < 50}
+            try:
+                item = sens.best(list(pool.values()), goal)
+                note = f"Besoin · {clean(goal)} — {len(pool)} candidats comparés en local."
+            except (OSError, ValueError, KeyError) as err:
+                item = next(iter(pool.values()), None)
+                note = f"Ollama indisponible ({type(err).__name__}) · sélection de secours sans analyse du sens."
+        else:
+            low, high = (0, 49) if tiny else (conf["min"], conf["max"])
+            items = fetch(query, since, low, high, conf["tri"])
+            item = next((i for i in candidates(items, seen) if low <= i["stargazers_count"] <= high), None)
         counts[theme] = counts.get(theme, 0) + 1
-        item = next((i for i in candidates(items, seen) if low <= i["stargazers_count"] <= high), None)
         if item is None:
             continue
         name = item["full_name"]
@@ -150,7 +179,7 @@ def collect(folder, today, fetch, small):
         count += 1
         tag = " · Pépite" if tiny else ""
         lines.extend([f"## {theme}{tag} · [{name}](https://github.com/{name})", "",
-                      f"Thème GitHub `{query.split()[0]}` · {item['stargazers_count']} étoiles · dernier envoi le {item['pushed_at'][:10]}",
+                      note, f"{item['stargazers_count']} étoiles · dernier envoi le {item['pushed_at'][:10]}",
                       "", "> " + clean(item.get("description")), "", "**Essai proposé** — " + idea, ""])
         if count >= conf["nombre"]:
             break

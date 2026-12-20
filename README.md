@@ -1,4 +1,4 @@
-# La Pie 🪶 · 0.2
+# La Pie 🪶 · 0.3
 
 Une veille GitHub locale pour qui aime fouiller les petits projets open source. La Pie propose jusqu’à trois découvertes par ronde par défaut, sans clé API ni installation des projets trouvés.
 
@@ -24,6 +24,14 @@ Cochez les thèmes, choisissez les priorités et les seuils puis cliquez sur **E
 Les onze thèmes couvrent agents IA, synthèse et clonage vocal, vision et automatisation Windows, Android et communications, mémoire et apprentissage local, restauration photo et vidéo, sécurité et chiffrement, OVNI, reconnaissance vocale, Ollama et Godot. OVNI explore notamment le code créatif et l’art génératif. Certains thèmes alternent plusieurs mots-clés GitHub entre les rondes.
 
 Les priorités faible, normale et haute ont un poids de 1, 2 et 3. La Pie interroge d’abord les thèmes dont le rapport entre le nombre de recherches passées plus une et le poids est le plus faible. Les thèmes décochés sont ignorés. Une recherche infructueuse compte dans la rotation.
+
+## Classement par besoin avec Ollama
+
+Dans **Trier par**, choisissez **Sens local** après avoir installé Ollama et téléchargé le modèle avec `ollama pull qwen3-embedding:0.6b`. La saisie libre est facultative. Chaque thème a son propre objectif si le champ reste vide.
+
+Le mode sémantique ignore les seuils habituels et le premier créneau spécial. Il compare jusqu’à 40 résultats par thème triés par mise à jour et, dans la limite des huit requêtes, jusqu’à 40 autres à 0–4 étoiles recherchés par mots-clés dans les README. Le bouton **Spéciale < 50** conserve sa limite. Les requêtes envoyées à GitHub utilisent des mots-clés prédéfinis. Le besoin saisi sert au classement local et figure dans le rapport local.
+
+Ollama compare le besoin au nom, à la description et aux tags de chaque projet par similarité cosinus. Ni les étoiles ni le contenu complet du README ne participent au calcul. Le classement estime la proximité du sujet, sans garantir l’originalité ou la qualité. Si le modèle local est indisponible, le rapport signale le recours au premier résultat admissible.
 
 ## Ligne de commande et programmation
 
